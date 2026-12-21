@@ -1,0 +1,5 @@
+# 名称,   类型, 子类型,  偏移,     大小
+# 4MB flash：预留 1.5MB 给应用（带 WiFi 的固件约 0.9MB，留足余量）
+nvs,      data, nvs,     0x9000,   0x6000,
+phy_init, data, phy,     0xF000,   0x1000,
+factory,  app,  factory, 0x10000,  0x180000,

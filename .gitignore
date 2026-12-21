@@ -1,0 +1,27 @@
+# ESP-IDF 构建产物
+/build/
+/idf/
+*.bin
+*.elf
+*.map
+
+# sdkconfig 由 sdkconfig.defaults 生成，本地保留、不入库
+/sdkconfig
+/sdkconfig.old
+/sdkconfig.*.old
+
+# 组件管理器缓存
+/managed_components/
+/dependencies.lock
+
+# 编辑器 / 系统文件
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 日志与临时文件
+*.log
+*.tmp
+*.bak

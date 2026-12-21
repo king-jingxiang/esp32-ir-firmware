@@ -1,0 +1,31 @@
+menu "IR Console"
+
+    config IR_WIFI_SSID
+        string "Wi-Fi SSID（2.4GHz）"
+        default ""
+        help
+            留空则首次上电后在串口输入：wifi <ssid> <password>
+
+    config IR_WIFI_PASSWORD
+        string "Wi-Fi 密码"
+        default ""
+
+    config IR_LIGHT_SLEEP
+        bool "自动 light sleep（空闲更省电）"
+        default y
+        help
+            开启后空闲时 CPU 自动进入 light sleep，Wi-Fi 仍保持连接（按 DTIM 唤醒收包）。
+            代价：页面响应多 100~300ms；串口输入命令时可能丢第一个字符，重按一次即可。
+            录制和发射红外期间固件会自动屏蔽睡眠，不影响波形质量。
+
+    config IR_RX_GPIO
+        int "IR 接收脚 GPIO（-1 = 首次上电自动标定）"
+        range -1 39
+        default -1
+
+    config IR_TX_GPIO
+        int "IR 发射脚 GPIO（-1 = 首次上电自动标定）"
+        range -1 39
+        default -1
+
+endmenu

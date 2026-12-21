@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<title>红外控制台</title>
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #141b23;
+    --panel-2: #1b2530;
+    --line: #26313d;
+    --text: #e6edf3;
+    --muted: #8b9aab;
+    --accent: #3ea6ff;
+    --ok: #3fb950;
+    --warn: #e3b341;
+    --danger: #f85149;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 600px at 50% -200px, #16222e 0%, var(--bg) 60%) no-repeat, var(--bg);
+    color: var(--text);
+    font: 15px/1.55 -apple-system, "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+    min-height: 100vh;
+    -webkit-text-size-adjust: 100%;
+  }
+  .top {
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px 10px;
+    background: rgba(11, 15, 20, .86);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 17px; margin: 0; letter-spacing: .5px; font-weight: 600; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); box-shadow: 0 0 0 3px rgba(139,154,171,.15); }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(63,185,80,.18); }
+  .dot.warn { background: var(--warn); box-shadow: 0 0 0 3px rgba(227,179,65,.18); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .chip {
+    font-size: 12px; color: var(--muted);
+    border: 1px solid var(--line); border-radius: 999px;
+    padding: 3px 10px; white-space: nowrap;
+  }
+  .tabs {
+    display: flex; gap: 6px; padding: 10px 14px 0;
+    max-width: 900px; margin: 0 auto;
+  }
+  .tabs button {
+    flex: 1; padding: 9px 6px; font-size: 14px;
+    color: var(--muted); background: transparent;
+    border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+    transition: .15s;
+  }
+  .tabs button.active {
+    color: var(--text); background: var(--panel); border-color: var(--line);
+  }
+  main { max-width: 900px; margin: 0 auto; padding: 14px 14px 60px; }
+  .tab { display: none; }
+  .tab.active { display: block; animation: fade .18s ease-out; }
+  @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .card {
+    background: linear-gradient(180deg, var(--panel), #111820);
+    border: 1px solid var(--line); border-radius: 14px;
+    padding: 16px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; margin: 0 0 10px; font-weight: 600; }
+  .card h2 small { color: var(--muted); font-weight: 400; }
+  .card h3 { font-size: 14px; margin: 0 0 6px; font-weight: 600; }
+  .card.note ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
+  .card.note li { margin: 4px 0; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  .field { display: block; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+  .field input, .field select {
+    display: block; width: 100%; margin-top: 6px;
+    background: #0d141b; color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; font-size: 15px; outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--accent); }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  button {
+    font: inherit; color: var(--text); cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 9px 14px;
+    transition: .15s;
+  }
+  button:hover { border-color: #384757; }
+  button:active { transform: scale(.98); }
+  button.primary { background: linear-gradient(180deg, #2b8fe0, #1f6fb2); border-color: #2b8fe0; font-weight: 600; }
+  button.danger { color: #ffb3ae; border-color: #5b2b2b; }
+  button.danger:hover { background: #2a1a1a; }
+  button.ghost { background: transparent; }
+  .segmented { display: inline-flex; margin-top: 6px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .segmented button { border: 0; border-radius: 0; background: transparent; padding: 8px 18px; color: var(--muted); }
+  .segmented button.active { background: var(--panel-2); color: var(--text); }
+  .chips-select { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .chips-select button { width: 38px; padding: 8px 0; border-radius: 50%; background: transparent; }
+  .chips-select button.active { background: var(--accent); border-color: var(--accent); color: #04121f; font-weight: 600; }
+  #step-list { margin-bottom: 10px; }
+  .step select { flex: 1 1 150px; min-width: 0; background: #0d141b; color: var(--text);
+                 border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+  .step .mini { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .step .mini input { width: 58px; background: #0d141b; color: var(--text);
+                      border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 14px; }
+  .statusline { margin-top: 10px; font-size: 13px; color: var(--muted); min-height: 18px; }
+  .statusline.ok { color: var(--ok); }
+  .statusline.bad { color: var(--danger); }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .empty { color: var(--muted); font-size: 13px; margin: 4px 0; }
+  .item {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: #0f161d; border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .item-main { flex: 1 1 180px; min-width: 0; }
+  .item-title { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .item-actions button { padding: 6px 10px; font-size: 13px; }
+  .item-actions .play { border-color: #1f5f8f; color: #9fd0ff; }
+  .list.compact .item { padding: 8px 10px; }
+  .wave { margin: 8px 0 0; padding: 10px; background: #0b1218; border: 1px dashed var(--line); border-radius: 10px;
+          font: 12px/1.5 ui-monospace, Consolas, monospace; color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+  .kv { margin: 0 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+  .kv div { background: #0f161d; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+  .kv dt { font-size: 12px; color: var(--muted); }
+  .kv dd { margin: 2px 0 0; font-size: 14px; }
+  .toast {
+    position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 20px);
+    background: #1d2a36; border: 1px solid var(--line); color: var(--text);
+    padding: 10px 16px; border-radius: 12px; font-size: 13px;
+    opacity: 0; pointer-events: none; transition: .2s; max-width: 88vw;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .toast.bad { border-color: #6a2b2b; color: #ffb3ae; }
+  @media (max-width: 520px) {
+    .row { flex-direction: column; gap: 0; }
+    .brand h1 { font-size: 15px; }
+    .chip { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><span class="dot" id="dot"></span><h1>红外控制台</h1></div>
+  <div class="chips">
+    <span class="chip" id="chip-wifi">连接中…</span>
+    <span class="chip" id="chip-time">未校时</span>
+  </div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="learn" class="active">录制</button>
+  <button data-tab="keys">按键库</button>
+  <button data-tab="sched">定时</button>
+  <button data-tab="sys">设置</button>
+</nav>
+
+<main>
+  <section class="tab active" id="tab-learn">
+    <div class="card">
+      <h2>录制一个新按键</h2>
+      <p class="hint">把遥控器对准模块，按一下要录的键。模块会原样记下整段波形，不限协议。</p>
+      <label class="field">按键名称
+        <input id="learn-name" maxlength="24" placeholder="例如：电视电源">
+      </label>
+      <button class="primary" id="learn-btn">开始录制</button>
+      <div class="statusline" id="learn-status"></div>
+    </div>
+    <div class="card note">
+      <h3>录制小贴士</h3>
+      <ul>
+        <li>距离 10~30cm 正对接收头，按一下即可，不要长按。</li>
+        <li>最多 16 条按键，每条最长 200 段脉宽（空调长帧也够用）。</li>
+        <li>录完去「按键库」点「重放」就能验证有没有对上设备。</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-keys">
+    <div class="card">
+      <h2>按键库 <small id="keys-count"></small></h2>
+      <div class="list" id="key-list"></div>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-sched">
+    <div class="card">
+      <h2>新建定时任务</h2>
+      <p class="hint">到点后按顺序执行下面的步骤。每步可重复多次、间隔默认 1 秒——很多设备待机时第一下只是唤醒，需要再发一次才生效。</p>
+      <div class="list" id="step-list"></div>
+      <button id="step-add">+ 添加步骤</button>
+      <div class="row" style="margin-top:12px">
+        <label class="field">触发时间
+          <input type="time" id="sched-time" value="07:30">
+        </label>
+        <label class="field">重复方式
+          <div class="segmented" id="sched-mode">
+            <button data-mode="daily" class="active">每天</button>
+            <button data-mode="weekly">每周</button>
+          </div>
+        </label>
+      </div>
+      <div class="field" id="sched-days-wrap" hidden>选星期
+        <div class="chips-select" id="sched-days">
+          <button data-day="1">一</button><button data-day="2">二</button><button data-day="3">三</button>
+          <button data-day="4">四</button><button data-day="5">五</button><button data-day="6">六</button>
+          <button data-day="0">日</button>
+        </div>
+      </div>
+      <button class="primary" id="sched-add">添加任务</button>
+      <div class="statusline" id="sched-status"></div>
+    </div>
+    <div class="card">
+      <h2>已配置的任务</h2>
+      <div class="list" id="sched-list"></div>
+      <p class="hint">例：空调待机 → 第一步「电源 ×2，间隔 1 秒」，第二步「除螨模式 ×1」。时间来自 NTP 或「设置」里的手动校时，未校时不会触发。</p>
+    </div>
+  </section>
+
+  <section class="tab" id="tab-sys">
+    <div class="card">
+      <h2>WiFi</h2>
+      <p class="hint" id="wifi-info">读取中…</p>
+      <label class="field">SSID <input id="wifi-ssid" placeholder="家里 WiFi 名称"></label>
+      <label class="field">密码 <input id="wifi-pass" type="password" placeholder="WiFi 密码"></label>
+      <div class="row">
+        <button id="wifi-scan">扫描附近热点</button>
+        <button class="primary" id="wifi-save">保存并连接</button>
+      </div>
+      <div class="list compact" id="wifi-list"></div>
+      <div class="statusline" id="wifi-status"></div>
+    </div>
+
+    <div class="card">
+      <h2>时间校准</h2>
+      <p class="hint">板子时间：<span id="sys-time">-</span>　本机时间：<span id="pc-time">-</span></p>
+      <button id="time-sync">用这台设备的时间校准板子</button>
+      <div class="statusline" id="time-status"></div>
+    </div>
+
+    <div class="card">
+      <h2>系统</h2>
+      <dl class="kv">
+        <div><dt>IP 地址</dt><dd id="sys-ip">-</dd></div>
+        <div><dt>信号强度</dt><dd id="sys-rssi">-</dd></div>
+        <div><dt>红外引脚</dt><dd id="sys-pins">-</dd></div>
+        <div><dt>按键记录</dt><dd id="sys-records">-</dd></div>
+        <div><dt>空闲内存</dt><dd id="sys-heap">-</dd></div>
+        <div><dt>运行时长</dt><dd id="sys-uptime">-</dd></div>
+      </dl>
+      <button class="danger" id="reboot">重启板子</button>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+const state = { status: {}, records: [], schedules: [], mode: 'daily', days: [] };
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  const text = await r.text();
+  let j = null;
+  try { j = JSON.parse(text); } catch (e) { /* 非 JSON */ }
+  if (!r.ok || (j && j.ok === false)) {
+    throw new Error((j && j.error) || text || ('HTTP ' + r.status));
+  }
+  return j || {};
+}
+const post = (p) => api(p, { method: 'POST' });
+const del = (p) => api(p, { method: 'DELETE' });
+
+let toastTimer = null;
+function toast(msg, bad) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (bad ? ' bad' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = 'toast'; }, 2600);
+}
+function line(id, msg, kind) {
+  const el = $(id);
+  el.textContent = msg || '';
+  el.className = 'statusline' + (kind ? ' ' + kind : '');
+}
+
+/* ---------------------------------------------------------------- 标签页 */
+$('#tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.tab').forEach((s) => s.classList.toggle('active', s.id === 'tab-' + btn.dataset.tab));
+});
+
+/* ---------------------------------------------------------------- 状态 */
+function fmtUptime(sec) {
+  sec = Math.floor(sec || 0);
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  if (d) return d + ' 天 ' + h + ' 小时';
+  if (h) return h + ' 小时 ' + m + ' 分';
+  return m + ' 分 ' + (sec % 60) + ' 秒';
+}
+
+function applyStatus(s) {
+  state.status = s;
+  const online = s.state === 'online';
+  $('#dot').className = 'dot ' + (online ? 'ok' : s.state === 'portal' ? 'warn' : '');
+  $('#chip-wifi').textContent = online ? ('WiFi ' + s.ssid) : (s.state === 'portal' ? ('热点 ' + s.ap) : '连接 WiFi 中…');
+  $('#chip-time').textContent = s.time_valid ? s.now.slice(11) : '未校时';
+
+  $('#wifi-info').textContent = online
+    ? `已连接 ${s.ssid}，IP ${s.ip}，信号 ${s.rssi} dBm`
+    : (s.state === 'portal'
+        ? `板子开了热点 ${s.ap}（无密码），连上后访问 http://192.168.4.1 配网`
+        : '正在连接家里的 WiFi…');
+
+  $('#sys-ip').textContent = s.ip || '-';
+  $('#sys-rssi').textContent = online ? (s.rssi + ' dBm') : '-';
+  $('#sys-pins').textContent = `RX ${s.rx < 0 ? '未定' : 'GPIO' + s.rx} / TX ${s.tx_ready ? 'GPIO' + s.tx : '不可用'}`;
+  $('#sys-records').textContent = `${s.records} / 16 条`;
+  $('#sys-heap').textContent = (s.heap / 1024).toFixed(1) + ' KB';
+  $('#sys-uptime').textContent = fmtUptime(s.uptime);
+  $('#sys-time').textContent = s.time_valid ? s.now : '未校时';
+  $('#pc-time').textContent = new Date().toLocaleString('zh-CN', { hour12: false });
+}
+
+/* ---------------------------------------------------------------- 按键库 */
+function renderRecords() {
+  const box = $('#key-list');
+  $('#keys-count').textContent = `（${state.records.length} / 16）`;
+  if (!state.records.length) {
+    box.innerHTML = '<p class="empty">还没有录制按键，去「录制」页按一下遥控器。</p>';
+  } else {
+    box.innerHTML = '';
+    for (const r of state.records) {
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = `
+        <div class="item-main">
+          <div class="item-title"></div>
+          <div class="item-sub"></div>
+        </div>
+        <div class="item-actions">
+          <button class="play">重放</button>
+          <button class="ghost act-rename">改名</button>
+          <button class="ghost act-wave">波形</button>
+          <button class="ghost danger act-del">删除</button>
+        </div>`;
+      el.querySelector('.item-title').textContent = r.name;
+      el.querySelector('.item-sub').textContent =
+        `槽位 ${r.slot} · ${r.segments} 段 · ${r.ms} ms · ${r.freq} kHz`;
+      el.querySelector('.play').addEventListener('click', () => playSlot(r.slot));
+      el.querySelector('.act-wave').addEventListener('click', (ev) => showWave(ev.target, r.slot));
+      el.querySelector('.act-rename').addEventListener('click', () => renameRecord(r));
+      el.querySelector('.act-del').addEventListener('click', () => deleteRecord(r));
+      box.appendChild(el);
+    }
+  }
+  refreshStepSelects();
+}
+
+async function playSlot(slot) {
+  try {
+    await post(`/api/play?slot=${slot}`);
+    toast('已发射红外信号');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function renameRecord(r) {
+  const name = prompt('新的按键名称', r.name);
+  if (!name || !name.trim()) return;
+  try {
+    await post(`/api/rename?slot=${r.slot}&name=${encodeURIComponent(name.trim())}`);
+    toast('已改名');
+    await loadAll();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function deleteRecord(r) {
+  if (!confirm(`确定删除「${r.name}」？`)) return;
+  try {
+    await del(`/api/record?slot=${r.slot}`);
+    toast('已删除');
+    await loadAll();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function showWave(btn, slot) {
+  const item = btn.closest('.item');
+  const old = item.querySelector('.wave');
+  if (old) { old.remove(); return; }
+  try {
+    const d = await api(`/api/record?slot=${slot}`);
+    const pre = document.createElement('pre');
+    pre.className = 'wave';
+    pre.textContent = `共 ${d.segments} 段 / ${d.ms} ms / ${d.freq} kHz\n` + d.dur.join(', ');
+    item.appendChild(pre);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+/* ------------------------------------------------------- 定时步骤编辑 */
+function fillStepSelect(sel, keep) {
+  sel.innerHTML = '';
+  for (const r of state.records) {
+    const o = document.createElement('option');
+    o.value = r.slot;
+    o.textContent = r.name;
+    sel.appendChild(o);
+  }
+  if (!state.records.length) {
+    const o = document.createElement('option');
+    o.value = '';
+    o.textContent = '（还没有按键，先去录制）';
+    sel.appendChild(o);
+  }
+  if (keep !== undefined && keep !== null && keep !== '') sel.value = keep;
+}
+
+function addStepRow(slot, repeat, gapMs) {
+  const list = $('#step-list');
+  if (list.querySelectorAll('.step').length >= 6) {
+    toast('最多 6 个步骤', true);
+    return;
+  }
+  const el = document.createElement('div');
+  el.className = 'item step';
+  el.innerHTML = `
+    <select class="step-slot"></select>
+    <label class="mini">次数<input class="step-repeat" type="number" min="1" max="10" value="1"></label>
+    <label class="mini">间隔<input class="step-gap" type="number" min="0.1" max="20" step="0.5" value="1">秒</label>
+    <button class="ghost danger step-del">移除</button>`;
+  el.querySelector('.step-repeat').value = repeat || 1;
+  el.querySelector('.step-gap').value = (gapMs || 1000) / 1000;
+  fillStepSelect(el.querySelector('.step-slot'), slot);
+  el.querySelector('.step-del').addEventListener('click', () => {
+    el.remove();
+    if (!$('#step-list').querySelectorAll('.step').length) addStepRow();
+  });
+  list.appendChild(el);
+}
+
+function refreshStepSelects() {
+  const rows = $('#step-list').querySelectorAll('.step');
+  if (!rows.length) {
+    addStepRow();
+    return;
+  }
+  rows.forEach((el) => {
+    const sel = el.querySelector('.step-slot');
+    fillStepSelect(sel, sel.value);
+  });
+}
+
+function collectSteps() {
+  const out = [];
+  for (const el of $('#step-list').querySelectorAll('.step')) {
+    const slot = el.querySelector('.step-slot').value;
+    if (slot === '') continue;
+    let rep = parseInt(el.querySelector('.step-repeat').value, 10);
+    let gap = parseFloat(el.querySelector('.step-gap').value);
+    if (!Number.isFinite(rep) || rep < 1) rep = 1;
+    if (rep > 10) rep = 10;
+    if (!Number.isFinite(gap) || gap < 0.1) gap = 0.1;
+    if (gap > 20) gap = 20;
+    out.push({ slot: +slot, repeat: rep, gap: Math.round(gap * 1000) });
+  }
+  return out;
+}
+
+function stepsQuery(steps) {
+  return encodeURIComponent(steps.map((s) => `${s.slot}x${s.repeat}x${s.gap}`).join(','));
+}
+
+/* ---------------------------------------------------------------- 定时 */
+function schedDaysText(days) {
+  if (days === 0x7F) return '每天';
+  const picked = [0, 1, 2, 3, 4, 5, 6].filter((i) => days & (1 << i)).map((i) => '周' + WD[i]);
+  return picked.join('、') || '未选择';
+}
+
+function stepsText(steps) {
+  if (!steps || !steps.length) return '（没有步骤）';
+  return steps.map((x) => {
+    const gap = x.gap && x.gap !== 1000 ? `·${x.gap / 1000}s` : '';
+    return `${x.name || ('槽位' + x.slot)}×${x.repeat}${gap}`;
+  }).join(' → ');
+}
+
+function renderSchedules() {
+  const box = $('#sched-list');
+  if (!state.schedules.length) {
+    box.innerHTML = '<p class="empty">还没有定时任务。</p>';
+    return;
+  }
+  box.innerHTML = '';
+  for (const s of state.schedules) {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `
+      <div class="item-main">
+        <div class="item-title"></div>
+        <div class="item-sub"></div>
+      </div>
+      <div class="item-actions">
+        <button class="ghost act-toggle"></button>
+        <button class="ghost danger act-del">删除</button>
+      </div>`;
+    el.querySelector('.item-title').textContent =
+      `${schedDaysText(s.days)} ${String(s.hour).padStart(2, '0')}:${String(s.minute).padStart(2, '0')}` +
+      (s.enabled ? '' : ' · 已停用');
+    el.querySelector('.item-sub').textContent = stepsText(s.steps);
+    el.querySelector('.act-toggle').textContent = s.enabled ? '停用' : '启用';
+    el.querySelector('.act-toggle').addEventListener('click', () => toggleSchedule(s));
+    el.querySelector('.act-del').addEventListener('click', () => deleteSchedule(s));
+    box.appendChild(el);
+  }
+}
+
+async function toggleSchedule(s) {
+  try {
+    await post(`/api/schedule?id=${s.id}&days=${s.days}&hour=${s.hour}&minute=${s.minute}` +
+      `&enabled=${s.enabled ? 0 : 1}&steps=${stepsQuery(s.steps || [])}`);
+    toast(s.enabled ? '已停用' : '已启用');
+    await loadSchedules();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+async function deleteSchedule(s) {
+  if (!confirm('确定删除这个定时任务？')) return;
+  try {
+    await del(`/api/schedule?id=${s.id}`);
+    toast('已删除');
+    await loadSchedules();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+$('#sched-mode').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  state.mode = btn.dataset.mode;
+  document.querySelectorAll('#sched-mode button').forEach((b) => b.classList.toggle('active', b === btn));
+  $('#sched-days-wrap').hidden = state.mode !== 'weekly';
+});
+
+$('#sched-days').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-day]');
+  if (!btn) return;
+  btn.classList.toggle('active');
+  state.days = [...document.querySelectorAll('#sched-days button.active')].map((b) => +b.dataset.day);
+});
+
+$('#step-add').addEventListener('click', () => addStepRow());
+
+$('#sched-add').addEventListener('click', async () => {
+  const steps = collectSteps();
+  const time = $('#sched-time').value;
+  if (!steps.length) { line('#sched-status', '请至少添加一个步骤（没有按键就先去录制）', 'bad'); return; }
+  if (!time) { line('#sched-status', '请选择时间', 'bad'); return; }
+  const [h, m] = time.split(':').map(Number);
+  let days = 0x7F;
+  if (state.mode === 'weekly') {
+    days = state.days.reduce((a, d) => a | (1 << d), 0);
+    if (!days) { line('#sched-status', '每周模式至少选一天', 'bad'); return; }
+  }
+  try {
+    await post(`/api/schedule?days=${days}&hour=${h}&minute=${m}&enabled=1&steps=${stepsQuery(steps)}`);
+    line('#sched-status', `已添加：${schedDaysText(days)} ${time} · ${steps.length} 个步骤`, 'ok');
+    await loadSchedules();
+  } catch (e) {
+    line('#sched-status', e.message, 'bad');
+  }
+});
+
+/* ---------------------------------------------------------------- 录制 */
+let learnTask = null;
+
+$('#learn-btn').addEventListener('click', async () => {
+  const name = $('#learn-name').value.trim() ||
+    ('按键 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+  clearTimeout(learnTask);
+  try {
+    await post(`/api/learn?name=${encodeURIComponent(name)}`);
+    line('#learn-status', '等待按键…把遥控器对准模块按一下（20 秒内）');
+    $('#learn-btn').disabled = true;
+    pollLearn(Date.now() + 22000, name);
+  } catch (e) {
+    line('#learn-status', e.message, 'bad');
+    $('#learn-btn').disabled = false;
+  }
+});
+
+async function pollLearn(deadline, name) {
+  try {
+    const r = await api('/api/learn');
+    if (r.state === 'saved') {
+      line('#learn-status', `已保存「${r.name}」：${r.segments} 段 / ${r.ms} ms`, 'ok');
+      $('#learn-name').value = '';
+      $('#learn-btn').disabled = false;
+      toast('录制成功');
+      await loadAll();
+      return;
+    }
+    if (r.state === 'full') {
+      line('#learn-status', '按键库已满（16 条），先删掉不用的', 'bad');
+      $('#learn-btn').disabled = false;
+      return;
+    }
+    if (r.state === 'timeout') {
+      line('#learn-status', '超时没收到信号，检查遥控器是否对准模块，再试一次', 'bad');
+      $('#learn-btn').disabled = false;
+      return;
+    }
+  } catch (e) { /* 轮询偶发失败忽略 */ }
+
+  if (Date.now() < deadline) {
+    learnTask = setTimeout(() => pollLearn(deadline, name), 400);
+  } else {
+    line('#learn-status', '没有收到信号，可能距离太远或遥控器没电', 'bad');
+    $('#learn-btn').disabled = false;
+  }
+}
+
+/* ---------------------------------------------------------------- 设置 */
+$('#wifi-scan').addEventListener('click', async () => {
+  const box = $('#wifi-list');
+  box.innerHTML = '<p class="empty">扫描中，约 2 秒…</p>';
+  try {
+    const d = await api('/api/scan');
+    box.innerHTML = '';
+    if (!d.items.length) box.innerHTML = '<p class="empty">没有扫描到热点</p>';
+    for (const ap of d.items) {
+      const el = document.createElement('div');
+      el.className = 'item';
+      el.innerHTML = `<div class="item-main"><div class="item-title"></div>
+        <div class="item-sub"></div></div>`;
+      el.querySelector('.item-title').textContent = ap.ssid;
+      el.querySelector('.item-sub').textContent = `${ap.rssi} dBm` + (ap.auth ? ' · 加密' : ' · 开放');
+      el.addEventListener('click', () => { $('#wifi-ssid').value = ap.ssid; $('#wifi-pass').focus(); });
+      box.appendChild(el);
+    }
+  } catch (e) {
+    box.innerHTML = '';
+    line('#wifi-status', e.message, 'bad');
+  }
+});
+
+$('#wifi-save').addEventListener('click', async () => {
+  const ssid = $('#wifi-ssid').value.trim();
+  const pass = $('#wifi-pass').value;
+  if (!ssid) { line('#wifi-status', '请填 SSID', 'bad'); return; }
+  try {
+    await post(`/api/wifi?ssid=${encodeURIComponent(ssid)}&pass=${encodeURIComponent(pass)}`);
+    line('#wifi-status', '已保存，正在连接。热点会关闭，请把设备连回家里 WiFi 后用新 IP 打开页面', 'ok');
+  } catch (e) {
+    line('#wifi-status', e.message, 'bad');
+  }
+});
+
+$('#time-sync').addEventListener('click', async () => {
+  const epoch = Math.floor(Date.now() / 1000);
+  try {
+    await post(`/api/time?epoch=${epoch}`);
+    line('#time-status', '已校准', 'ok');
+    await loadStatus();
+  } catch (e) {
+    line('#time-status', e.message, 'bad');
+  }
+});
+
+$('#reboot').addEventListener('click', async () => {
+  if (!confirm('确定重启板子？')) return;
+  try {
+    await post('/api/reboot');
+    toast('正在重启，10 秒后再刷新');
+  } catch (e) {
+    toast(e.message, true);
+  }
+});
+
+/* ---------------------------------------------------------------- 数据 */
+async function loadStatus() {
+  try {
+    applyStatus(await api('/api/status'));
+  } catch (e) {
+    $('#chip-wifi').textContent = '板子未响应';
+    $('#dot').className = 'dot warn';
+  }
+}
+
+async function loadRecords() {
+  try {
+    state.records = (await api('/api/records')).items || [];
+    renderRecords();
+  } catch (e) { /* 忽略 */ }
+}
+
+async function loadSchedules() {
+  try {
+    state.schedules = (await api('/api/schedules')).items || [];
+    renderSchedules();
+  } catch (e) { /* 忽略 */ }
+}
+
+async function loadAll() {
+  await Promise.all([loadStatus(), loadRecords(), loadSchedules()]);
+}
+
+loadAll();
+setInterval(loadStatus, 3000);
+setInterval(() => { $('#pc-time').textContent = new Date().toLocaleString('zh-CN', { hour12: false }); }, 1000);
+</script>
+</body>
+</html>
