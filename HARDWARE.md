@@ -27,7 +27,7 @@
 
 两个容易踩的认知坑：
 
-1. **它不是 ESP32-S3。** 本仓库所在工作目录叫 `YD-ESP32-S3`，但红外控制台这块板子的芯片扫描结果明确是 `ESP32-D0WD-V3`（ESP32 经典款），两者不是同一块板，固件也不通用。
+1. **它不是 ESP32-S3。** 芯片扫描结果明确是 `ESP32-D0WD-V3`（ESP32 经典款），两者不是同一块板，固件也不通用。
 2. **Type-C 只能供电。** 板载 Type-C 没有接 USB-Serial/JTAG，插上电脑既没有串口日志也不能烧录；串口和烧录全部走外接 CH340。
 
 ---
@@ -69,22 +69,8 @@ esptool -p COM10 -b 115200 --before no-reset flash-id
 
 - 容量 **4 MB**（0x000000 – 0x400000），整片备份文件 4,194,304 字节
 - 读写模式：DIO，40 MHz（`sdkconfig.defaults` 固定，兼容性优先）
-- 出厂固件整片备份见 [../firmware-backup/README.md](../firmware-backup/README.md)，SHA256 `A588EACE…39AEEC`
 
-### 3.2 出厂固件分区表（从备份镜像中扫描得到）
-
-| Label | Type | SubType | Offset | Size |
-|---|---|---|---|---|
-| nvs | 1 | 2 | 0x009000 | 20 KB |
-| otadata | 1 | 0 | 0x00E000 | 8 KB |
-| app0 | 0 | 16 | 0x010000 | 1280 KB |
-| app1 | 0 | 17 | 0x150000 | 1280 KB |
-| spiffs | 1 | 130 | 0x290000 | 1408 KB |
-| coredump | 1 | 3 | 0x3F0000 | 64 KB |
-
-出厂固件是 Arduino IDE 编译的 **A/B 双分区 + OTA** 布局，红外库只链接了 `IRrecv`（接收），没有 `IRsend` / `sendRaw`，所以原厂固件本身**不具备发射能力**。
-
-### 3.3 本固件分区表（`partitions.csv`）
+### 3.2 本固件分区表（`partitions.csv`）
 
 | Label | Type | SubType | Offset | Size | 用途 |
 |---|---|---|---|---|---|
@@ -94,7 +80,7 @@ esptool -p COM10 -b 115200 --before no-reset flash-id
 
 改成单分区后省掉了 otadata/app1/spiffs，把 NVS 从 20 KB 提到 24 KB，代价是**不支持 OTA**，升级要接线烧录。
 
-### 3.4 NVS 容量是怎么算出来的
+### 3.3 NVS 容量是怎么算出来的
 
 | 数据 | 单条大小 | 数量 | 小计 |
 |---|---|---|---|
@@ -263,19 +249,8 @@ GPIO4 ── 1kΩ ── NPN 基极（S8050 / 2N2222 等）
 | # | SSID | RSSI (dBm) | auth | 加密方式 |
 |---|---|---|---|---|
 | 1 | SuperFast | −47 | 3 | WPA2-PSK |
-| 2 | HUAWEI-7A01TD | −64 | 3 | WPA2-PSK |
-| 3 | TP-LINK_FA0E | −71 | 4 | WPA/WPA2-PSK 混合 |
-| 4 | ChinaNet-X4Yu | −73 | 4 | WPA/WPA2-PSK 混合 |
-| 5 | WAWAWAWA | −73 | 3 | WPA2-PSK |
-| 6 | 404 | −75 | 4 | WPA/WPA2-PSK 混合 |
-| 7 | liminghua2 | −76 | 4 | WPA/WPA2-PSK 混合 |
-| 8 | yeelink-light-ceiling22_mibtBCCF | −81 | 0 | 开放（智能灯配网热点） |
-| 9 | CMCC-xTGt | −86 | 4 | WPA/WPA2-PSK 混合 |
-| 10 | 1401+ | −86 | 3 | WPA2-PSK |
-| 11 | opple-light-bydceiling_miap1680 | −87 | 0 | 开放（智能灯配网热点） |
-| 12 | hong | −90 | 4 | WPA/WPA2-PSK 混合 |
-| 13 | 3304 | −90 | 4 | WPA/WPA2-PSK 混合 |
-| 14 | HUAWEI-7M7HKD | −94 | 3 | WPA2-PSK |
+| | …… | | |
+
 
 `auth` 是 ESP-IDF 的 `wifi_auth_mode_t`：`0=OPEN`、`1=WEP`、`2=WPA-PSK`、`3=WPA2-PSK`、`4=WPA/WPA2-PSK`、`5=WPA2-Enterprise`、`6=WPA3-PSK`、`7=WPA2/WPA3-PSK`。
 

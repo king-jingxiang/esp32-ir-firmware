@@ -2,8 +2,6 @@
 
 本项目是一套**独立运行在 ESP32 上的红外控制固件**：板子自己连 WiFi、自己开 HTTP 服务、自己录/发红外、自己按定时任务触发，手机或电脑浏览器直接操作，不需要电脑端常驻程序。
 
-> 目录里的 `ir-bridge.js` / `index.html` 是**上一代（出厂固件 + PC 桥接）**的遗留文件，与本固件不兼容，可以忽略或删除；出厂固件备份见 [firmware-backup/README.md](firmware-backup/README.md)。
-
 ---
 
 ## 实物与界面预览
@@ -116,8 +114,7 @@ MAC:                20:9b:a9:93:20:38
 | CMake / Ninja | `C:\Users\Administrator\.espressif\tools\cmake\4.0.3`、`...\tools\ninja\1.12.1` |
 | 项目目录 | `D:\WorkSpace\YD-ESP32-S3\ir-console\ir-firmware` |
 
-> ⚠️ 本机 `D:\Espressif\esp-idf-v6.1.1\export.ps1` 目前是坏的：它会去找 `idf6.1_py3.12_env`，而机器上只有 `idf6.1_py3.11_env`。所以不能直接 `idf.py`，要按下面第 4 节手动设环境变量。
->
+
 > 另外 **IDF 6.x 已移除内置 cJSON 组件**，因此本固件所有接口用「查询参数 + 手写 JSON」实现，不依赖任何外部组件，`idf.py build` 无需联网拉依赖。
 
 ---
